@@ -1,0 +1,4 @@
+#include "../src/resource.h"
+
+IDI_APP_ICON ICON "../assets/snapdark.ico"
+1 24 "app.manifest"

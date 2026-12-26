@@ -1,0 +1,26 @@
+# Build outputs
+/build/
+/dist/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+build.ninja
+compile_commands.json
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.VC.db
+
+# Compiled Windows artifacts
+*.obj
+*.res
+*.pdb
+*.ilk
+*.exe
+*.exe.old
+*.exe.new
+*.dll
+*.lib

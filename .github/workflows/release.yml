@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure & Build (Release)
+        shell: pwsh
+        run: |
+          $ver = "1.0.0"
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -match '^v?(\d+\.\d+\.\d+)') {
+            $ver = $Matches[1]
+          }
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DSNAPDARK_VERSION=$ver"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package Release Archive
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'dev' }
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item build/SnapDark.exe dist/stage/SnapDark.exe
+          Copy-Item README.md dist/stage/README.md
+          Compress-Archive -Path dist/stage/* -DestinationPath "dist/SnapDark-$tag-win64.zip" -Force
+          Copy-Item build/SnapDark.exe dist/SnapDark.exe
+          $hash = (Get-FileHash dist/SnapDark.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path dist/SnapDark.exe.sha256 -Value "$hash  SnapDark.exe" -NoNewline
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/SnapDark-${{ github.ref_name }}-win64.zip
+            dist/SnapDark.exe
+            dist/SnapDark.exe.sha256
